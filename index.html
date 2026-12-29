@@ -1,71 +1,241 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="bn">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Rokib Market AI</title>
+<title>Rokib AI Market Map</title>
 <style>
-*{box-sizing:border-box}
-body{
- margin:0;background:#080e1b;color:white;
- font-family:Arial,sans-serif;padding:18px;
-}
-header{text-align:center;padding:20px}
-h1{color:#00e5a0;margin-bottom:5px}
-.card{
- background:#121d30;padding:18px;
- border:1px solid #263954;
- border-radius:14px;margin:15px 0;
-}
-button{
- background:#00d99a;color:#001a13;
- border:0;padding:14px;border-radius:9px;
- font-weight:bold;width:100%;margin-top:10px;
-}
-select{
- width:100%;padding:13px;border-radius:8px;
- background:#0b1525;color:white;
-}
-#result{color:#00e5a0;font-size:18px}
-.small{color:#9aabc4;font-size:13px}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0b1020;color:#e8ecf8;padding:14px;max-width:720px;margin:0 auto}
+  h1{font-size:22px;text-align:center;margin:6px 0 2px}
+  .sub{text-align:center;color:#9fb0d8;font-size:13px;margin-bottom:14px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:10px}
+  button{background:#1a2342;color:#e8ecf8;border:1px solid #33406e;border-radius:20px;padding:8px 16px;font-size:15px;cursor:pointer}
+  button.active{background:#2f6fed;border-color:#2f6fed;font-weight:700}
+  .card{background:#121a33;border:1px solid #26325c;border-radius:14px;padding:14px;margin-bottom:12px}
+  #price{font-size:28px;font-weight:800}
+  #change{font-size:15px;font-weight:700}
+  .up{color:#2ecc71}.down{color:#ff5c5c}.flat{color:#f1c40f}
+  canvas{width:100%;height:260px;display:block}
+  .verdict{font-size:20px;font-weight:800;text-align:center;padding:12px;border-radius:12px;margin-bottom:12px}
+  .no{background:#3a2f10;color:#f1c40f;border:1px solid #f1c40f}
+  .watchup{background:#0f3320;color:#2ecc71;border:1px solid #2ecc71}
+  .watchdown{background:#3a1414;color:#ff5c5c;border:1px solid #ff5c5c}
+  li{margin:0 0 8px 18px;line-height:1.55;font-size:15px}
+  .small{color:#9fb0d8;font-size:12.5px;line-height:1.5;text-align:center}
+  #status{text-align:center;color:#9fb0d8;font-size:13px;margin-bottom:10px}
 </style>
 </head>
 <body>
-<header>
-<h1>ROKIB MARKET AI</h1>
-<p class="small">Smart Market Analysis Dashboard</p>
-</header>
+<h1>⚡ ROKIB AI MARKET MAP</h1>
+<p class="sub">Real crypto data • Banglish-e bujhiye bole • Sudhu demo practice-er jonno</p>
 
-<div class="card">
-<h3>Market Scanner</h3>
-<p class="small">Manual Analysis Mode</p>
-<select id="market">
-<option>Quotex</option>
-<option>Other Market</option>
-</select>
-<button onclick="scan()">START ANALYSIS</button>
-<p id="result">Waiting for analysis...</p>
+<div class="row" id="coins">
+  <button data-sym="BTCUSDT" class="active">BTC</button>
+  <button data-sym="ETHUSDT">ETH</button>
+  <button data-sym="SOLUSDT">SOL</button>
+  <button data-sym="XRPUSDT">XRP</button>
+  <button data-sym="DOGEUSDT">DOGE</button>
+</div>
+<div class="row" id="times">
+  <button data-tf="5m" class="active">5 minute</button>
+  <button data-tf="15m">15 minute</button>
+  <button data-tf="1h">1 hour</button>
+  <button id="refresh">🔄 Refresh</button>
 </div>
 
-<div class="card">
-<h3>Market Direction</h3>
-<p id="direction">Not analyzed</p>
-<p class="small">This demo does not read live market data.</p>
-</div>
+<p id="status">Data load hocche…</p>
 
 <div class="card">
-<h3>About Rokib Market AI</h3>
-<p>AI-assisted market analysis dashboard.</p>
-<p class="small">Signals are not guaranteed trading advice.</p>
+  <span id="price">—</span> <span id="change"></span>
+  <canvas id="chart" width="680" height="260"></canvas>
 </div>
+
+<div id="verdict" class="verdict no">WAIT — data asuk</div>
+
+<div class="card">
+  <ul id="explain"><li>Ek minute wait koren, real candle data antese…</li></ul>
+</div>
+
+<p class="small">⚠️ Eta kono signal na, profit-er guarantee-o na. Indicator mille-o trade vul hote pare.
+Age demo-te 100 trade test kore journal-e WIN/LOSS likhen. Real taka ekhon na.</p>
 
 <script>
-function scan(){
- document.getElementById("result").innerText=
- "Manual screen analysis is not connected yet.";
- document.getElementById("direction").innerText=
- "No live signal available";
+"use strict";
+var symbol = "BTCUSDT", tf = "5m";
+
+function ema(values, period){
+  var k = 2/(period+1), out = [], prev = values[0];
+  for (var i=0;i<values.length;i++){
+    prev = i===0 ? values[0] : values[i]*k + prev*(1-k);
+    out.push(prev);
+  }
+  return out;
 }
+function rsi(closes, period){
+  if (closes.length <= period) return 50;
+  var gain=0, loss=0;
+  for (var i=closes.length-period;i<closes.length;i++){
+    var d = closes[i]-closes[i-1];
+    if (d>0) gain+=d; else loss-=d;
+  }
+  if (loss===0) return 100;
+  var rs = (gain/period)/(loss/period);
+  return 100 - 100/(1+rs);
+}
+function fmt(n){
+  if (n>=100) return n.toFixed(2);
+  if (n>=1) return n.toFixed(3);
+  return n.toFixed(5);
+}
+function pattern(c, prev){
+  var body = Math.abs(c.c-c.o), range = c.h-c.l || 1;
+  var upper = c.h-Math.max(c.o,c.c), lower = Math.min(c.o,c.c)-c.l;
+  if (body/range < 0.1) return "Doji — buyer ar seller soman jore, market confused. Ekhon trade na, wait koren.";
+  if (lower > body*2 && upper < body) return "Hammer-type candle — niche theke buyer dhukse, price upore uthte chaise.";
+  if (upper > body*2 && lower < body) return "Shooting-star type candle — upore seller chap dise, price niche namte chaise.";
+  if (prev && c.c>c.o && prev.c<prev.o && c.c>prev.o && c.o<prev.c)
+    return "Bullish engulfing — buyer ager lal candle pura kheye felse, uporer jor barse.";
+  if (prev && c.c<c.o && prev.c>prev.o && c.c<prev.o && c.o>prev.c)
+    return "Bearish engulfing — seller ager sobuj candle pura kheye felse, nicher chap barse.";
+  return c.c>=c.o ? "Sobuj candle — ei somoye buyer ektu egiye chilo."
+                  : "Lal candle — ei somoye seller ektu egiye chilo.";
+}
+
+function draw(candles, support, resistance){
+  var cv = document.getElementById("chart"), ctx = cv.getContext("2d");
+  var W=cv.width, H=cv.height, pad=8;
+  ctx.clearRect(0,0,W,H);
+  var view = candles.slice(-48);
+  var hi=-Infinity, lo=Infinity;
+  view.forEach(function(c){ hi=Math.max(hi,c.h); lo=Math.min(lo,c.l); });
+  hi=Math.max(hi,resistance); lo=Math.min(lo,support);
+  var span=(hi-lo)||1; hi+=span*0.05; lo-=span*0.05; span=hi-lo;
+  function y(p){ return pad + (hi-p)/span*(H-pad*2); }
+  var step=(W-pad*2)/view.length, bw=Math.max(3, step*0.6);
+  view.forEach(function(c,i){
+    var x=pad+i*step+step/2, up=c.c>=c.o;
+    ctx.strokeStyle=ctx.fillStyle=up?"#2ecc71":"#ff5c5c";
+    ctx.beginPath(); ctx.moveTo(x,y(c.h)); ctx.lineTo(x,y(c.l)); ctx.stroke();
+    var top=y(Math.max(c.o,c.c)), bot=y(Math.min(c.o,c.c));
+    ctx.fillRect(x-bw/2, top, bw, Math.max(1.5,bot-top));
+  });
+  ctx.setLineDash([6,4]); ctx.lineWidth=1.5;
+  ctx.strokeStyle="#f1c40f";
+  ctx.beginPath(); ctx.moveTo(0,y(resistance)); ctx.lineTo(W,y(resistance)); ctx.stroke();
+  ctx.strokeStyle="#4da3ff";
+  ctx.beginPath(); ctx.moveTo(0,y(support)); ctx.lineTo(W,y(support)); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.font="13px sans-serif";
+  ctx.fillStyle="#f1c40f"; ctx.fillText("Resistance "+fmt(resistance), 10, y(resistance)-5);
+  ctx.fillStyle="#4da3ff"; ctx.fillText("Support "+fmt(support), 10, y(support)+16);
+}
+
+function analyse(candles){
+  var closes=candles.map(function(c){return c.c;});
+  var last=candles[candles.length-1], prev=candles[candles.length-2];
+  var price=last.c;
+  var e9=ema(closes,9), e21=ema(closes,21);
+  var trendUp=e9[e9.length-1]>e21[e21.length-1];
+  var r=rsi(closes,14);
+
+  var recent=candles.slice(-41,-1);
+  var resistance=Math.max.apply(null, recent.map(function(c){return c.h;}));
+  var support=Math.min.apply(null, recent.map(function(c){return c.l;}));
+  var distR=(resistance-price)/price*100, distS=(price-support)/price*100;
+
+  var breakout = price>resistance, breakdown = price<support;
+  // Gap / FVG: 3-candle imbalance in the last 20 candles
+  var gapText="Kache boro kono gap/FVG zone pai nai.";
+  for (var i=candles.length-1;i>=candles.length-20 && i>=2;i--){
+    if (candles[i].l > candles[i-2].h){
+      gapText="Niche ekta bullish gap/FVG zone ase "+fmt(candles[i-2].h)+" – "+fmt(candles[i].l)+" er moddhe. Price oi zone-e namle buyer abar dhukte pare.";
+      break;
+    }
+    if (candles[i].h < candles[i-2].l){
+      gapText="Upore ekta bearish gap/FVG zone ase "+fmt(candles[i].h)+" – "+fmt(candles[i-2].l)+" er moddhe. Price oi zone-e uthle seller abar chap dite pare.";
+      break;
+    }
+  }
+
+  var lines=[];
+  lines.push("<b>Trend:</b> EMA 9 "+(trendUp?"EMA 21-er upore":"EMA 21-er niche")+
+             " — mane short-term trend ekhon <b>"+(trendUp?"UP":"DOWN")+"</b> dike.");
+  lines.push("<b>RSI:</b> "+r.toFixed(0)+
+             (r>=70?" — onek beshi kena hoye gese (overbought), upore laf diye dhukben na."
+             :r<=30?" — onek beshi becha hoye gese (oversold), niche laf diye dhukben na."
+             :" — majhamajhi jayga, ekhono extreme na."));
+  lines.push("<b>Shesh candle:</b> "+pattern(last,prev));
+  lines.push("<b>Support:</b> "+fmt(support)+" (ekhan theke "+distS.toFixed(2)+"% niche) • "+
+             "<b>Resistance:</b> "+fmt(resistance)+" (ekhan theke "+distR.toFixed(2)+"% upore).");
+  if (breakout) lines.push("<b>Breakout!</b> Price resistance-er upore uthe gese. Tobe fake breakout-o hoy — porer candle-o upore bondho hoy kina dekhen.");
+  else if (breakdown) lines.push("<b>Breakdown!</b> Price support-er niche neme gese. Tobe fake breakdown-o hoy — porer candle-o niche bondho hoy kina dekhen.");
+  else lines.push("<b>Breakout/breakdown:</b> ekhono hoy nai, price support-resistance-er majhkhane (range-e) ase.");
+  lines.push("<b>Gap:</b> "+gapText);
+
+  // Honest verdict: only "watch" when trend + RSI + candle all agree.
+  var candleUp=last.c>last.o, candleDown=last.c<last.o;
+  var v=document.getElementById("verdict");
+  if (trendUp && r>=50 && r<70 && candleUp){
+    v.className="verdict watchup";
+    v.textContent="👀 UP dike nojor rakhen — demo-te test koren, real taka na";
+  } else if (!trendUp && r<=50 && r>30 && candleDown){
+    v.className="verdict watchdown";
+    v.textContent="👀 DOWN dike nojor rakhen — demo-te test koren, real taka na";
+  } else {
+    v.className="verdict no";
+    v.textContent="⛔ NO TRADE — indicator mile nai, wait koren";
+  }
+
+  document.getElementById("explain").innerHTML =
+    lines.map(function(t){return "<li>"+t+"</li>";}).join("");
+  draw(candles, support, resistance);
+}
+
+function load(){
+  var st=document.getElementById("status");
+  st.textContent="Data load hocche…";
+  var url="https://data-api.binance.vision/api/v3/klines?symbol="+symbol+
+          "&interval="+tf+"&limit=100";
+  fetch(url).then(function(res){
+    if(!res.ok) throw new Error("HTTP "+res.status);
+    return res.json();
+  }).then(function(rows){
+    var candles=rows.map(function(r){
+      return {t:r[0], o:+r[1], h:+r[2], l:+r[3], c:+r[4]};
+    });
+    var last=candles[candles.length-1], first=candles[candles.length-2];
+    var chg=(last.c-first.c)/first.c*100;
+    document.getElementById("price").textContent=
+      symbol.replace("USDT","")+"  $"+fmt(last.c);
+    var ch=document.getElementById("change");
+    ch.textContent=(chg>=0?"▲ +":"▼ ")+chg.toFixed(2)+"%";
+    ch.className=chg>0?"up":chg<0?"down":"flat";
+    var d=new Date(last.t);
+    st.textContent="Real data • shesh candle: "+d.toLocaleTimeString()+
+                   " • Refresh chaple notun data asbe";
+    analyse(candles);
+  }).catch(function(){
+    st.textContent="⚠️ Data ana gelo na — internet check kore Refresh chapen.";
+  });
+}
+
+document.getElementById("coins").addEventListener("click",function(e){
+  if(e.target.dataset.sym){
+    symbol=e.target.dataset.sym;
+    this.querySelectorAll("button").forEach(function(b){b.classList.remove("active");});
+    e.target.classList.add("active"); load();
+  }
+});
+document.getElementById("times").addEventListener("click",function(e){
+  if(e.target.dataset.tf){
+    tf=e.target.dataset.tf;
+    this.querySelectorAll("button[data-tf]").forEach(function(b){b.classList.remove("active");});
+    e.target.classList.add("active"); load();
+  }
+});
+document.getElementById("refresh").addEventListener("click",load);
+load();
 </script>
 </body>
 </html>
