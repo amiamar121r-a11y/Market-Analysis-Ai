@@ -8,41 +8,37 @@
   *{box-sizing:border-box;margin:0;padding:0}
   body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0b1020;color:#e8ecf8;padding:14px;max-width:720px;margin:0 auto}
   h1{font-size:22px;text-align:center;margin:6px 0 2px}
-  .sub{text-align:center;color:#9fb0d8;font-size:13px;margin-bottom:14px}
-  .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:10px}
-  button{background:#1a2342;color:#e8ecf8;border:1px solid #33406e;border-radius:20px;padding:8px 16px;font-size:15px;cursor:pointer}
+  .sub{text-align:center;color:#9fb0d8;font-size:13px;margin-bottom:12px;line-height:1.5}
+  .group{color:#9fb0d8;font-size:13px;font-weight:700;margin:8px 0 6px;text-align:center;letter-spacing:.5px}
+  .row{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;margin-bottom:8px}
+  button{background:#1a2342;color:#e8ecf8;border:1px solid #33406e;border-radius:20px;padding:8px 13px;font-size:14.5px;cursor:pointer}
   button.active{background:#2f6fed;border-color:#2f6fed;font-weight:700}
   .card{background:#121a33;border:1px solid #26325c;border-radius:14px;padding:14px;margin-bottom:12px}
-  #price{font-size:28px;font-weight:800}
+  #price{font-size:27px;font-weight:800}
   #change{font-size:15px;font-weight:700}
   .up{color:#2ecc71}.down{color:#ff5c5c}.flat{color:#f1c40f}
   canvas{width:100%;height:260px;display:block}
-  .verdict{font-size:20px;font-weight:800;text-align:center;padding:12px;border-radius:12px;margin-bottom:12px}
+  .verdict{font-size:19px;font-weight:800;text-align:center;padding:12px;border-radius:12px;margin-bottom:12px;line-height:1.4}
   .no{background:#3a2f10;color:#f1c40f;border:1px solid #f1c40f}
   .watchup{background:#0f3320;color:#2ecc71;border:1px solid #2ecc71}
   .watchdown{background:#3a1414;color:#ff5c5c;border:1px solid #ff5c5c}
   li{margin:0 0 8px 18px;line-height:1.55;font-size:15px}
-  .small{color:#9fb0d8;font-size:12.5px;line-height:1.5;text-align:center}
-  #status{text-align:center;color:#9fb0d8;font-size:13px;margin-bottom:10px}
+  .small{color:#9fb0d8;font-size:12.5px;line-height:1.55;text-align:center}
+  #status{text-align:center;color:#9fb0d8;font-size:13px;margin-bottom:10px;line-height:1.5}
 </style>
 </head>
 <body>
 <h1>⚡ ROKIB AI MARKET MAP</h1>
-<p class="sub">Real crypto data • Banglish-e bujhiye bole • Sudhu demo practice-er jonno</p>
+<p class="sub">Real market data • Banglish-e bujhiye bole • Sudhu demo practice-er jonno<br>
+Quotex-er <b>OTC</b> price ekhane nai — OTC Quotex-er nijer banano price, asol market-er sathe milbe na.</p>
 
-<div class="row" id="coins">
-  <button data-sym="BTCUSDT" class="active">BTC</button>
-  <button data-sym="ETHUSDT">ETH</button>
-  <button data-sym="SOLUSDT">SOL</button>
-  <button data-sym="XRPUSDT">XRP</button>
-  <button data-sym="DOGEUSDT">DOGE</button>
-</div>
-<div class="row" id="times">
-  <button data-tf="5m" class="active">5 minute</button>
-  <button data-tf="15m">15 minute</button>
-  <button data-tf="1h">1 hour</button>
-  <button id="refresh">🔄 Refresh</button>
-</div>
+<p class="group">FOREX (Quotex real market pair)</p>
+<div class="row" id="forex"></div>
+<p class="group">CRYPTO</p>
+<div class="row" id="crypto"></div>
+<p class="group">TIMEFRAME (minute)</p>
+<div class="row" id="times"></div>
+<div class="row"><button id="refresh">🔄 Refresh</button></div>
 
 <p id="status">Data load hocche…</p>
 
@@ -58,11 +54,35 @@
 </div>
 
 <p class="small">⚠️ Eta kono signal na, profit-er guarantee-o na. Indicator mille-o trade vul hote pare.
+Forex data Kraken theke, crypto data Binance theke — Quotex-er price theke ektu alada hote pare.
 Age demo-te 100 trade test kore journal-e WIN/LOSS likhen. Real taka ekhon na.</p>
 
 <script>
 "use strict";
-var symbol = "BTCUSDT", tf = "5m";
+// type: kraken = Kraken public OHLC (1m), binance = Binance klines (1m),
+// cross = 2ta Kraken pair gun kore hisab (GBP/JPY), ref = sudhu daily reference rate
+var PAIRS = [
+  {label:"EUR/USD", group:"forex", type:"kraken", code:"ZEURZUSD", dec:5},
+  {label:"GBP/USD", group:"forex", type:"kraken", code:"ZGBPZUSD", dec:5},
+  {label:"USD/JPY", group:"forex", type:"kraken", code:"ZUSDZJPY", dec:3},
+  {label:"AUD/USD", group:"forex", type:"kraken", code:"AUDUSD",   dec:5},
+  {label:"USD/CAD", group:"forex", type:"kraken", code:"ZUSDZCAD", dec:5},
+  {label:"USD/CHF", group:"forex", type:"kraken", code:"USDCHF",   dec:5},
+  {label:"NZD/USD", group:"forex", type:"ref",    calc:function(r){return 1/r.NZD;},    dec:5},
+  {label:"EUR/GBP", group:"forex", type:"kraken", code:"EURGBP",   dec:5},
+  {label:"EUR/JPY", group:"forex", type:"kraken", code:"EURJPY",   dec:3},
+  {label:"GBP/JPY", group:"forex", type:"cross",  codes:["ZGBPZUSD","ZUSDZJPY"], dec:3},
+  {label:"NZD/CAD", group:"forex", type:"ref",    calc:function(r){return r.CAD/r.NZD;}, dec:5},
+  {label:"USD/MXN", group:"forex", type:"ref",    calc:function(r){return r.MXN;},       dec:4},
+  {label:"USD/BDT", group:"forex", type:"ref",    calc:function(r){return r.BDT;},       dec:2},
+  {label:"BTC",  group:"crypto", type:"binance", code:"BTCUSDT"},
+  {label:"ETH",  group:"crypto", type:"binance", code:"ETHUSDT"},
+  {label:"SOL",  group:"crypto", type:"binance", code:"SOLUSDT"},
+  {label:"XRP",  group:"crypto", type:"binance", code:"XRPUSDT"},
+  {label:"DOGE", group:"crypto", type:"binance", code:"DOGEUSDT"}
+];
+var pair = PAIRS[13]; // BTC default
+var tfMin = 5;
 
 function ema(values, period){
   var k = 2/(period+1), out = [], prev = values[0];
@@ -84,6 +104,7 @@ function rsi(closes, period){
   return 100 - 100/(1+rs);
 }
 function fmt(n){
+  if (pair.dec) return n.toFixed(pair.dec);
   if (n>=100) return n.toFixed(2);
   if (n>=1) return n.toFixed(3);
   return n.toFixed(5);
@@ -102,10 +123,28 @@ function pattern(c, prev){
                   : "Lal candle — ei somoye seller ektu egiye chilo.";
 }
 
+// 1-minute candle theke 2/3/4...10 minute candle banano
+function aggregate(candles, mins){
+  if (mins === 1) return candles.slice(-100);
+  var span = mins*60000, buckets = {}, order = [];
+  candles.forEach(function(c){
+    var key = Math.floor(c.t/span)*span;
+    if (!buckets[key]){
+      buckets[key] = {t:key, o:c.o, h:c.h, l:c.l, c:c.c};
+      order.push(key);
+    } else {
+      var b = buckets[key];
+      b.h = Math.max(b.h, c.h); b.l = Math.min(b.l, c.l); b.c = c.c;
+    }
+  });
+  return order.map(function(k){return buckets[k];}).slice(-100);
+}
+
 function draw(candles, support, resistance){
   var cv = document.getElementById("chart"), ctx = cv.getContext("2d");
   var W=cv.width, H=cv.height, pad=8;
   ctx.clearRect(0,0,W,H);
+  if (!candles.length) return;
   var view = candles.slice(-48);
   var hi=-Infinity, lo=Infinity;
   view.forEach(function(c){ hi=Math.max(hi,c.h); lo=Math.min(lo,c.l); });
@@ -145,7 +184,6 @@ function analyse(candles){
   var distR=(resistance-price)/price*100, distS=(price-support)/price*100;
 
   var breakout = price>resistance, breakdown = price<support;
-  // Gap / FVG: 3-candle imbalance in the last 20 candles
   var gapText="Kache boro kono gap/FVG zone pai nai.";
   for (var i=candles.length-1;i>=candles.length-20 && i>=2;i--){
     if (candles[i].l > candles[i-2].h){
@@ -172,8 +210,9 @@ function analyse(candles){
   else if (breakdown) lines.push("<b>Breakdown!</b> Price support-er niche neme gese. Tobe fake breakdown-o hoy — porer candle-o niche bondho hoy kina dekhen.");
   else lines.push("<b>Breakout/breakdown:</b> ekhono hoy nai, price support-resistance-er majhkhane (range-e) ase.");
   lines.push("<b>Gap:</b> "+gapText);
+  if (pair.type==="cross")
+    lines.push("<b>Note:</b> GBP/JPY direct data na, GBP/USD × USD/JPY gun kore hisab kora — high/low ektu approximate.");
 
-  // Honest verdict: only "watch" when trend + RSI + candle all agree.
   var candleUp=last.c>last.o, candleDown=last.c<last.o;
   var v=document.getElementById("verdict");
   if (trendUp && r>=50 && r<70 && candleUp){
@@ -192,48 +231,125 @@ function analyse(candles){
   draw(candles, support, resistance);
 }
 
-function load(){
-  var st=document.getElementById("status");
-  st.textContent="Data load hocche…";
-  var url="https://data-api.binance.vision/api/v3/klines?symbol="+symbol+
-          "&interval="+tf+"&limit=100";
-  fetch(url).then(function(res){
+function getJSON(url){
+  return fetch(url).then(function(res){
     if(!res.ok) throw new Error("HTTP "+res.status);
     return res.json();
-  }).then(function(rows){
-    var candles=rows.map(function(r){
-      return {t:r[0], o:+r[1], h:+r[2], l:+r[3], c:+r[4]};
+  });
+}
+function fetchBinance(code){
+  return getJSON("https://data-api.binance.vision/api/v3/klines?symbol="+code+
+                 "&interval=1m&limit=1000").then(function(rows){
+    return rows.map(function(r){ return {t:r[0], o:+r[1], h:+r[2], l:+r[3], c:+r[4]}; });
+  });
+}
+function fetchKraken(code){
+  return getJSON("https://api.kraken.com/0/public/OHLC?pair="+code+
+                 "&interval=1").then(function(d){
+    if (d.error && d.error.length) throw new Error(d.error[0]);
+    var key = Object.keys(d.result).filter(function(k){return k!=="last";})[0];
+    return d.result[key].map(function(r){
+      return {t:r[0]*1000, o:+r[1], h:+r[2], l:+r[3], c:+r[4]};
     });
-    var last=candles[candles.length-1], first=candles[candles.length-2];
-    var chg=(last.c-first.c)/first.c*100;
-    document.getElementById("price").textContent=
-      symbol.replace("USDT","")+"  $"+fmt(last.c);
+  });
+}
+function fetchCandles(){
+  if (pair.type==="binance") return fetchBinance(pair.code);
+  if (pair.type==="kraken") return fetchKraken(pair.code);
+  // cross: GBP/JPY = GBP/USD x USD/JPY, same timestamp-e miliye
+  return Promise.all([fetchKraken(pair.codes[0]), fetchKraken(pair.codes[1])])
+    .then(function(both){
+      var map = {};
+      both[1].forEach(function(c){ map[c.t]=c; });
+      var out = [];
+      both[0].forEach(function(a){
+        var b = map[a.t];
+        if (b) out.push({t:a.t, o:a.o*b.o, h:a.h*b.h, l:a.l*b.l, c:a.c*b.c});
+      });
+      return out;
+    });
+}
+
+function showRefOnly(){
+  var st=document.getElementById("status");
+  st.textContent="Daily reference rate load hocche…";
+  getJSON("https://open.er-api.com/v6/latest/USD").then(function(d){
+    var rate = pair.calc(d.rates);
+    document.getElementById("price").textContent = pair.label+"  "+fmt(rate);
+    document.getElementById("change").textContent = "";
+    draw([], 0, 0);
+    var v=document.getElementById("verdict");
+    v.className="verdict no";
+    v.textContent="⛔ NO TRADE — ei pair-er live candle data free-te pawa jay na";
+    document.getElementById("explain").innerHTML =
+      "<li><b>"+pair.label+"</b>-er 1-minute candle deyar moto free real data source pai nai, tai fake candle banai nai.</li>"+
+      "<li>Upore jeta dekhsen seta <b>daily reference rate</b> ("+d.time_last_update_utc+"), live price na.</li>"+
+      "<li>Practice-er jonno EUR/USD, GBP/USD-er moto pair use koren, ogulay real candle ase.</li>";
+    st.textContent="Daily reference rate • live candle nai ei pair-e";
+  }).catch(function(){
+    st.textContent="⚠️ Rate ana gelo na — internet check kore Refresh chapen.";
+  });
+}
+
+function load(){
+  var st=document.getElementById("status");
+  if (pair.type==="ref"){ showRefOnly(); return; }
+  st.textContent="Data load hocche…";
+  fetchCandles().then(function(raw){
+    var candles = aggregate(raw, tfMin);
+    if (candles.length < 30) throw new Error("kom data");
+    var last=candles[candles.length-1], prev=candles[candles.length-2];
+    var chg=(last.c-prev.c)/prev.c*100;
+    document.getElementById("price").textContent =
+      pair.label+"  "+(pair.group==="crypto"?"$":"")+fmt(last.c);
     var ch=document.getElementById("change");
     ch.textContent=(chg>=0?"▲ +":"▼ ")+chg.toFixed(2)+"%";
     ch.className=chg>0?"up":chg<0?"down":"flat";
+    var ageMin = (Date.now()-last.t)/60000;
     var d=new Date(last.t);
-    st.textContent="Real data • shesh candle: "+d.toLocaleTimeString()+
-                   " • Refresh chaple notun data asbe";
+    st.textContent = (ageMin > tfMin+20
+      ? "⚠️ Shesh candle "+d.toLocaleTimeString()+" — market bondho thakte pare (weekend), data purono. "
+      : "Real data • shesh candle: "+d.toLocaleTimeString()+" • ") +
+      tfMin+" minute timeframe • Refresh chaple notun data asbe";
     analyse(candles);
   }).catch(function(){
     st.textContent="⚠️ Data ana gelo na — internet check kore Refresh chapen.";
   });
 }
 
-document.getElementById("coins").addEventListener("click",function(e){
-  if(e.target.dataset.sym){
-    symbol=e.target.dataset.sym;
-    this.querySelectorAll("button").forEach(function(b){b.classList.remove("active");});
-    e.target.classList.add("active"); load();
+// Buttons banano
+function makeButtons(){
+  ["forex","crypto"].forEach(function(group){
+    var box=document.getElementById(group);
+    PAIRS.filter(function(p){return p.group===group;}).forEach(function(p){
+      var b=document.createElement("button");
+      b.textContent=p.label;
+      if (p===pair) b.classList.add("active");
+      b.addEventListener("click",function(){
+        pair=p;
+        document.querySelectorAll("#forex button,#crypto button")
+          .forEach(function(x){x.classList.remove("active");});
+        b.classList.add("active"); load();
+      });
+      box.appendChild(b);
+    });
+  });
+  var tbox=document.getElementById("times");
+  for (var m=1;m<=10;m++){
+    (function(mins){
+      var b=document.createElement("button");
+      b.textContent=mins+"m";
+      if (mins===tfMin) b.classList.add("active");
+      b.addEventListener("click",function(){
+        tfMin=mins;
+        tbox.querySelectorAll("button").forEach(function(x){x.classList.remove("active");});
+        b.classList.add("active"); load();
+      });
+      tbox.appendChild(b);
+    })(m);
   }
-});
-document.getElementById("times").addEventListener("click",function(e){
-  if(e.target.dataset.tf){
-    tf=e.target.dataset.tf;
-    this.querySelectorAll("button[data-tf]").forEach(function(b){b.classList.remove("active");});
-    e.target.classList.add("active"); load();
-  }
-});
+}
+makeButtons();
 document.getElementById("refresh").addEventListener("click",load);
 load();
 </script>
