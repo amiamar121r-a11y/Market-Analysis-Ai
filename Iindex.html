@@ -1,1 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rokib Market AI</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#080e1b;color:white;
+ font-family:Arial,sans-serif;padding:18px;
+}
+header{text-align:center;padding:20px}
+h1{color:#00e5a0;margin-bottom:5px}
+.card{
+ background:#121d30;padding:18px;
+ border:1px solid #263954;
+ border-radius:14px;margin:15px 0;
+}
+button{
+ background:#00d99a;color:#001a13;
+ border:0;padding:14px;border-radius:9px;
+ font-weight:bold;width:100%;margin-top:10px;
+}
+select{
+ width:100%;padding:13px;border-radius:8px;
+ background:#0b1525;color:white;
+}
+#result{color:#00e5a0;font-size:18px}
+.small{color:#9aabc4;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+<h1>ROKIB MARKET AI</h1>
+<p class="small">Smart Market Analysis Dashboard</p>
+</header>
 
+<div class="card">
+<h3>Market Scanner</h3>
+<p class="small">Manual Analysis Mode</p>
+<select id="market">
+<option>Quotex</option>
+<option>Other Market</option>
+</select>
+<button onclick="scan()">START ANALYSIS</button>
+<p id="result">Waiting for analysis...</p>
+</div>
+
+<div class="card">
+<h3>Market Direction</h3>
+<p id="direction">Not analyzed</p>
+<p class="small">This demo does not read live market data.</p>
+</div>
+
+<div class="card">
+<h3>About Rokib Market AI</h3>
+<p>AI-assisted market analysis dashboard.</p>
+<p class="small">Signals are not guaranteed trading advice.</p>
+</div>
+
+<script>
+function scan(){
+ document.getElementById("result").innerText=
+ "Manual screen analysis is not connected yet.";
+ document.getElementById("direction").innerText=
+ "No live signal available";
+}
+</script>
+</body>
+</html>
